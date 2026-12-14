@@ -1,0 +1,215 @@
+{
+  "name": "Qdrant Ingestion (Multilingual Voice & Text Telegram Bot)",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "186VkJOakxhV2yFtjOimPWn7cscGVddC6",
+          "mode": "list",
+          "cachedResultName": "Rag Assistant pdf.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/186VkJOakxhV2yFtjOimPWn7cscGVddC6/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -336,
+        256
+      ],
+      "id": "57a23057-c2b1-43da-8211-115cd0055585",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "SknV6n0GxWr3PSp1",
+          "name": "Google Drive account 1183"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        256
+      ],
+      "id": "8c3fe0ac-ae4d-4998-bcdd-0660eeeffe8f",
+      "name": "Extract pdf to text1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nreturn items.map(item => {\n\n  // Get extracted PDF text safely\n  let rawText = item.json.text ?? \"\";\n\n  // Ensure input is a string\n  rawText = String(rawText);\n\n  // Clean text\n  let cleanText = rawText\n    // Normalize Unicode characters\n    .normalize(\"NFC\")\n\n    // Remove null bytes and unwanted control characters\n    .replace(/\\u0000/g, \"\")\n    .replace(/[\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, \"\")\n\n    // Normalize Windows and Mac line endings\n    .replace(/\\r\\n?/g, \"\\n\")\n\n    // Remove extra spaces around lines\n    .replace(/[ \\t]+/g, \" \")\n\n    // Remove spaces before and after line breaks\n    .replace(/ *\\n */g, \"\\n\")\n\n    // Reduce excessive blank lines\n    .replace(/\\n{3,}/g, \"\\n\\n\")\n\n    // Remove unwanted replacement characters\n    .replace(/\\uFFFD/g, \"\")\n\n    // Trim leading and trailing whitespace\n    .trim();\n\n  // Return cleaned text\n  return {\n    json: {\n      ...item.json,\n      cleanText: cleanText,\n      characterCount: cleanText.length\n    }\n  };\n\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        256
+      ],
+      "id": "be13928e-8f50-4703-8725-d624d71cf45f",
+      "name": "Text Cleanup1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "voice_bot_kb",
+          "mode": "list",
+          "cachedResultName": "voice_bot_kb"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        256
+      ],
+      "id": "26b220aa-a3ad-4b63-8b97-89cb0e3a1d84",
+      "name": "Qdrant Vector Store2",
+      "credentials": {
+        "qdrantApi": {
+          "id": "yr4DafBRDSsfxRQm",
+          "name": "Qdrant account 13"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        480
+      ],
+      "id": "c24e9b67-a591-421e-9950-ee8945bf53a5",
+      "name": "Embeddings OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "VTnCJnOTGWC8FSWk",
+          "name": "n8n voice"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.cleanText }}",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        480
+      ],
+      "id": "3df11bec-a9c1-4833-bbb7-b71aa2901eff",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        544,
+        688
+      ],
+      "id": "eadf5a6e-66fa-4f5c-9a38-90272a2c08ea",
+      "name": "Recursive Character Text Splitter1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract pdf to text1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract pdf to text1": {
+      "main": [
+        [
+          {
+            "node": "Text Cleanup1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Cleanup1": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store2",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store2",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter1": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8a5e49bc-0382-4da6-ac0b-067c0740e894",
+  "meta": {
+    "instanceId": "5f00bba974abf03cb5183d4d65f8a9645a781b04770df6a7d08284fca87d50b3"
+  },
+  "nodeGroups": [],
+  "id": "Vzr5DOKe5rFvX0It",
+  "tags": []
+}

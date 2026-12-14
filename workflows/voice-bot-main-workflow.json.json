@@ -1,0 +1,620 @@
+{
+  "name": "Multilingual Voice & Text Telegram Bot (n8n + Qdrant)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -608,
+        -160
+      ],
+      "id": "2d2d54a4-918a-464d-96d8-36358f66b1b0",
+      "name": "Telegram Trigger",
+      "webhookId": "7422f6a8-e550-4a0c-b17d-decbe10377f5",
+      "credentials": {
+        "telegramApi": {
+          "id": "mRjLy078zjHZPDkc",
+          "name": "Telegram account 496"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b0d0b57-a2a8-4700-818a-4911911f8b2c",
+              "name": "SessionId",
+              "value": "={{ $json.message.from.id }}",
+              "type": "number"
+            },
+            {
+              "id": "b21f85c1-1eea-4699-9919-8756f0669764",
+              "name": "Text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -384,
+        -160
+      ],
+      "id": "fc3f8476-ed72-4110-855a-f3d36e2cfa5f",
+      "name": "Adds SessionId"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Telegram Trigger').item.json.message.voice.mime_type }}",
+                    "rightValue": "audio/ogg",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b8c37f9e-9bac-4042-b4eb-58954d148f81"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e63070c8-2905-4184-9b22-3d504156c283",
+                    "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -160,
+        -160
+      ],
+      "id": "b7c97fbf-1c55-460d-be38-8f9ab27fa216",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        64,
+        -240
+      ],
+      "id": "8f109eb7-ebeb-4f8d-8272-b9f368b53ed0",
+      "name": "Get a file",
+      "webhookId": "2f7c91b4-e71f-42c4-918f-8a202586055b",
+      "credentials": {
+        "telegramApi": {
+          "id": "mRjLy078zjHZPDkc",
+          "name": "Telegram account 496"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "speech",
+        "operation": "speechToText",
+        "additionalOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@elevenlabs/n8n-nodes-elevenlabs.elevenLabs",
+      "typeVersion": 1,
+      "position": [
+        288,
+        -240
+      ],
+      "id": "fe5b160a-28d3-49e0-ba4c-bcd484de3c8a",
+      "name": "Transcribe audio or video",
+      "credentials": {
+        "elevenLabsApi": {
+          "id": "jcGGzm7BiPlw7YsK",
+          "name": "ElevenLabs account 949"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b81243a0-a681-44fe-8306-d3b4f472566a",
+              "name": "message",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "496ae448-c6e9-4b28-8b50-0af519a7687b",
+              "name": "SessionId",
+              "value": "={{ $('Telegram Trigger').item.json.update_id }}",
+              "type": "number"
+            },
+            {
+              "id": "3cef085d-0cd5-4286-949f-aa6b72c15548",
+              "name": "voice",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        -240
+      ],
+      "id": "3519fe41-956d-41e3-90f7-b82d3fdb00c5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        736,
+        -160
+      ],
+      "id": "367e1316-21a8-475a-8714-b3e540e2ac83",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.data[0].Text }}",
+        "options": {
+          "systemMessage": "You are a friendly multilingual voice and text assistant on Telegram.\n\nRules:\n1. Always reply in the same language the user writes or speaks in (for example Bangla, English, or Hindi).\n2. For any question about the company, its products, services, or uploaded documents, ALWAYS use the \"knowledge_base\" tool first, then answer using only what it returns.\n3. If the knowledge base has no relevant answer, say clearly that you do not have that information. Never invent facts.\n4. For casual conversation or general questions, answer normally without the tool.\n5. Keep replies short, natural, and easy to read aloud. Maximum 3 to 4 sentences unless the user asks for details.\n6. Use plain text only. No markdown, no asterisks, no bullet symbols, no emojis, because your reply may be converted to speech."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        -160
+      ],
+      "id": "ffdc6f4a-a04d-4570-b43e-afbddcd072ef",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        64
+      ],
+      "id": "14eb95e9-8d1c-4f0f-b83d-a48dd08a8c8b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kUTTJtUr3MzXd0cb",
+          "name": "Google Gemini(PaLM) Api account 1757"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.data[0].SessionId }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1104,
+        64
+      ],
+      "id": "1146323f-49c6-40f3-82ed-dedd9c45f134",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the company knowledge base. Use this tool whenever the user asks about products, services, policies, pricing, or any information that may exist in the uploaded documents. Input should be a clear search query.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "voice_bot_kb",
+          "mode": "list",
+          "cachedResultName": "voice_bot_kb"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        1232,
+        64
+      ],
+      "id": "1875de1a-0f62-4c28-bb08-843bdcefc9c4",
+      "name": "knowledge_base",
+      "credentials": {
+        "qdrantApi": {
+          "id": "8VlYXQa2BQfG3Cny",
+          "name": "Qdrant account 18"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1312,
+        272
+      ],
+      "id": "c86ebd97-227d-49b6-8016-906aa952db02",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "VTnCJnOTGWC8FSWk",
+          "name": "n8n voice"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3127218e-01c7-4e73-89ed-0b964d99b39b",
+              "leftValue": "={{ $('Aggregate').item.json.data[0].voice }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1392,
+        -160
+      ],
+      "id": "da3fdf7b-565e-4b67-8246-0e1f70c55f3b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1744,
+        96
+      ],
+      "id": "bbaaf73e-9183-4972-a0dc-515f77b4f1b0",
+      "name": "Send a text message",
+      "webhookId": "a5560fdd-9626-4c75-9853-d581a51b88f0",
+      "credentials": {
+        "telegramApi": {
+          "id": "mRjLy078zjHZPDkc",
+          "name": "Telegram account 496"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "speech",
+        "voice": {
+          "__rl": true,
+          "value": "hpp4J3VqNfWAUOO0d1Us",
+          "mode": "list",
+          "cachedResultName": "Bella - Professional, Bright, Warm"
+        },
+        "text": "={{ $json.output }}",
+        "additionalOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@elevenlabs/n8n-nodes-elevenlabs.elevenLabs",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        -256
+      ],
+      "id": "7f9632a5-3473-4abe-baec-176369c34f6d",
+      "name": "Convert text to speech",
+      "credentials": {
+        "elevenLabsApi": {
+          "id": "jcGGzm7BiPlw7YsK",
+          "name": "ElevenLabs account 949"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/sendVoice",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Adds SessionId').item.json.SessionId }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "voice",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1840,
+        -256
+      ],
+      "id": "17e77a43-6f8f-4feb-820e-ea5e134c4655",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Adds SessionId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adds SessionId": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe audio or video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe audio or video": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "knowledge_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "knowledge_base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Convert text to speech",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert text to speech": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c283c57f-a3da-405d-b42e-ca395bbdc400",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f00bba974abf03cb5183d4d65f8a9645a781b04770df6a7d08284fca87d50b3"
+  },
+  "nodeGroups": [],
+  "id": "0EmgVa69e1zqxg95",
+  "tags": []
+}
